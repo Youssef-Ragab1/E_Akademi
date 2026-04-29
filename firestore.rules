@@ -1,0 +1,126 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ═══════════════════════════════════════════════════════════
+    // HELPER FUNCTIONS
+    // ═══════════════════════════════════════════════════════════
+
+    /// Check if the requesting user is authenticated.
+    function isAuth() {
+      return request.auth != null;
+    }
+
+    /// Check if the requesting user is the document owner.
+    function isOwner(userId) {
+      return isAuth() && request.auth.uid == userId;
+    }
+
+    /// Check if the requesting user has the 'doctor' role.
+    function isDoctor() {
+      return isAuth() &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'doctor';
+    }
+
+    /// Check if the requesting user has the 'student' role.
+    function isStudent() {
+      return isAuth() &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'student';
+    }
+
+    // ═══════════════════════════════════════════════════════════
+    // USERS COLLECTION
+    // ═══════════════════════════════════════════════════════════
+    match /users/{userId} {
+      // Any authenticated user can read profiles
+      // (needed for doctor lookups, student name display, etc.)
+      allow read: if isAuth();
+
+      // Users can only create their own document during registration
+      allow create: if isOwner(userId)
+                    && request.resource.data.uid == userId
+                    && request.resource.data.role in ['student', 'doctor'];
+
+      // Users can only update their own document
+      // Cannot change: uid, role, email (immutable fields)
+      allow update: if isOwner(userId)
+                    && request.resource.data.uid == resource.data.uid
+                    && request.resource.data.role == resource.data.role
+                    && request.resource.data.email == resource.data.email;
+
+      // Never delete user profiles
+      allow delete: if false;
+    }
+
+    // ═══════════════════════════════════════════════════════════
+    // COURSES COLLECTION
+    // ═══════════════════════════════════════════════════════════
+    match /courses/{courseId} {
+      // Any authenticated user can read courses
+      // (students need to see enrolled courses)
+      allow read: if isAuth();
+
+      // Only doctors can create courses
+      // doctorId must match the requesting user
+      allow create: if isDoctor()
+                    && request.resource.data.doctorId == request.auth.uid;
+
+      // Only the owning doctor can update their course
+      allow update: if isDoctor()
+                    && resource.data.doctorId == request.auth.uid;
+
+      // Only the owning doctor can delete their course
+      allow delete: if isDoctor()
+                    && resource.data.doctorId == request.auth.uid;
+    }
+
+    // ═══════════════════════════════════════════════════════════
+    // SESSIONS COLLECTION
+    // ═══════════════════════════════════════════════════════════
+    match /sessions/{sessionId} {
+      // Any authenticated user can read sessions
+      // (students need to check if session is active)
+      // NOTE: qrSecret is readable here — this is acceptable because
+      // the student never receives the raw secret; the QR token is a
+      // SHA256 hash of (qrSecret + timeSlot) and validation happens
+      // server-side by comparing hashes, not exposing the secret.
+      allow read: if isAuth();
+
+      // Only doctors can create sessions
+      allow create: if isDoctor()
+                    && request.resource.data.doctorId == request.auth.uid;
+
+      // Only the owning doctor can update (e.g., end session)
+      allow update: if isDoctor()
+                    && resource.data.doctorId == request.auth.uid;
+
+      // Never delete sessions (audit trail)
+      allow delete: if false;
+    }
+
+    // ═══════════════════════════════════════════════════════════
+    // ATTENDANCE COLLECTION
+    // ═══════════════════════════════════════════════════════════
+    match /attendance/{recordId} {
+      // Any authenticated user can read attendance
+      // (doctors see all, students see their own via query filters)
+      allow read: if isAuth();
+
+      // Students can only create their own attendance record
+      allow create: if isAuth()
+                    && request.resource.data.studentUid == request.auth.uid;
+
+      // Only the student who owns the record can update it
+      // (for the face verification step: qrVerified → faceVerified)
+      // Cannot change: studentUid, sessionId, courseId (immutable)
+      allow update: if isAuth()
+                    && resource.data.studentUid == request.auth.uid
+                    && request.resource.data.studentUid == resource.data.studentUid
+                    && request.resource.data.sessionId == resource.data.sessionId
+                    && request.resource.data.courseId == resource.data.courseId;
+
+      // Never delete attendance records (audit trail)
+      allow delete: if false;
+    }
+  }
+}

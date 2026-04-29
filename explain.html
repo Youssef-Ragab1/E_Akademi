@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>E_Akademi - شرح مزامنة Firebase</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap');
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Cairo', sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #0f172a 100%);
+            color: #e2e8f0;
+            min-height: 100vh;
+            padding: 40px 20px;
+        }
+
+        .container { max-width: 900px; margin: 0 auto; }
+
+        /* ── Header ── */
+        .header {
+            text-align: center;
+            margin-bottom: 50px;
+        }
+        .header h1 {
+            font-size: 2.5rem;
+            font-weight: 900;
+            background: linear-gradient(135deg, #facc15, #f59e0b);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 10px;
+        }
+        .header p {
+            font-size: 1.1rem;
+            color: #94a3b8;
+        }
+        .badge {
+            display: inline-block;
+            background: rgba(250, 204, 21, 0.15);
+            border: 1px solid rgba(250, 204, 21, 0.3);
+            color: #facc15;
+            padding: 6px 18px;
+            border-radius: 50px;
+            font-size: 0.85rem;
+            font-weight: 700;
+            margin-top: 14px;
+        }
+
+        /* ── Flow Section ── */
+        .flow {
+            display: flex;
+            flex-direction: column;
+            gap: 0;
+            align-items: center;
+            margin-bottom: 50px;
+        }
+        .flow-step {
+            background: rgba(255,255,255,0.05);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 20px;
+            padding: 30px;
+            width: 100%;
+            max-width: 700px;
+            backdrop-filter: blur(10px);
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+        .flow-step:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 12px 40px rgba(0,0,0,0.3);
+        }
+        .step-header {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            margin-bottom: 14px;
+        }
+        .step-icon {
+            width: 56px;
+            height: 56px;
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.8rem;
+            flex-shrink: 0;
+        }
+        .step-icon.doctor { background: linear-gradient(135deg, #1e3a5f, #2d5280); }
+        .step-icon.firebase { background: linear-gradient(135deg, #f59e0b, #ea580c); }
+        .step-icon.student { background: linear-gradient(135deg, #16a34a, #15803d); }
+        .step-icon.sync { background: linear-gradient(135deg, #8b5cf6, #7c3aed); }
+
+        .step-title {
+            font-size: 1.3rem;
+            font-weight: 800;
+            color: #f8fafc;
+        }
+        .step-subtitle {
+            font-size: 0.9rem;
+            color: #94a3b8;
+            font-weight: 600;
+        }
+        .step-body {
+            font-size: 1rem;
+            line-height: 1.8;
+            color: #cbd5e1;
+        }
+
+        /* ── Arrow ── */
+        .arrow {
+            font-size: 2rem;
+            color: #facc15;
+            padding: 10px 0;
+            text-align: center;
+            animation: bounce 1.5s infinite;
+        }
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(6px); }
+        }
+
+        /* ── Code Block ── */
+        .code-block {
+            background: #0f172a;
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 14px;
+            padding: 20px 24px;
+            margin-top: 16px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.85rem;
+            direction: ltr;
+            text-align: left;
+            overflow-x: auto;
+            color: #93c5fd;
+            line-height: 1.7;
+        }
+        .code-block .comment { color: #6b7280; }
+        .code-block .keyword { color: #c084fc; }
+        .code-block .string { color: #86efac; }
+        .code-block .func { color: #fbbf24; }
+
+        /* ── Problem / Solution ── */
+        .comparison {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin: 40px 0;
+        }
+        @media (max-width: 600px) {
+            .comparison { grid-template-columns: 1fr; }
+            .header h1 { font-size: 1.8rem; }
+        }
+        .comp-card {
+            border-radius: 20px;
+            padding: 24px;
+            border: 1px solid;
+        }
+        .comp-card.problem {
+            background: rgba(220, 38, 38, 0.08);
+            border-color: rgba(220, 38, 38, 0.25);
+        }
+        .comp-card.solution {
+            background: rgba(22, 163, 74, 0.08);
+            border-color: rgba(22, 163, 74, 0.25);
+        }
+        .comp-card h3 {
+            font-size: 1.1rem;
+            font-weight: 800;
+            margin-bottom: 12px;
+        }
+        .comp-card.problem h3 { color: #f87171; }
+        .comp-card.solution h3 { color: #4ade80; }
+        .comp-card ul {
+            list-style: none;
+            padding: 0;
+        }
+        .comp-card li {
+            padding: 6px 0;
+            font-size: 0.95rem;
+            color: #cbd5e1;
+        }
+        .comp-card li::before {
+            margin-left: 8px;
+            font-weight: bold;
+        }
+        .comp-card.problem li::before { content: "✗ "; color: #f87171; }
+        .comp-card.solution li::before { content: "✓ "; color: #4ade80; }
+
+        /* ── Diagram ── */
+        .diagram {
+            background: rgba(255,255,255,0.03);
+            border: 1px solid rgba(255,255,255,0.08);
+            border-radius: 20px;
+            padding: 40px 20px;
+            text-align: center;
+            margin: 40px 0;
+        }
+        .diagram-row {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+        .diagram-box {
+            padding: 16px 28px;
+            border-radius: 14px;
+            font-weight: 700;
+            font-size: 1rem;
+            min-width: 140px;
+        }
+        .diagram-box.doc-box {
+            background: linear-gradient(135deg, #1e3a5f, #2d5280);
+            color: #fff;
+        }
+        .diagram-box.fb-box {
+            background: linear-gradient(135deg, #f59e0b, #ea580c);
+            color: #fff;
+        }
+        .diagram-box.stu-box {
+            background: linear-gradient(135deg, #16a34a, #15803d);
+            color: #fff;
+        }
+        .diagram-arrow {
+            font-size: 1.5rem;
+            color: #facc15;
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.4; }
+        }
+
+        /* ── Footer ── */
+        .footer {
+            text-align: center;
+            margin-top: 50px;
+            padding-top: 30px;
+            border-top: 1px solid rgba(255,255,255,0.08);
+            color: #64748b;
+            font-size: 0.9rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+
+        <!-- ═══ Header ═══ -->
+        <div class="header">
+            <h1>🎓 E_Akademi</h1>
+            <p>كيف تتم مزامنة البيانات بين جهاز الدكتور وجهاز الطالب</p>
+            <div class="badge">Firebase Cloud Firestore — مزامنة فورية</div>
+        </div>
+
+        <!-- ═══ Visual Diagram ═══ -->
+        <div class="diagram">
+            <h2 style="margin-bottom: 30px; color: #f8fafc; font-size: 1.4rem;">📊 مخطط تدفق البيانات</h2>
+            <div class="diagram-row">
+                <div class="diagram-box doc-box">📱 جهاز الدكتور</div>
+                <div class="diagram-arrow">⟵</div>
+                <div class="diagram-box fb-box">☁️ Firebase Cloud</div>
+                <div class="diagram-arrow">⟶</div>
+                <div class="diagram-box stu-box">📱 جهاز الطالب</div>
+            </div>
+            <p style="margin-top: 20px; color: #94a3b8; font-size: 0.95rem;">
+                الدكتور يرسل البيانات ← Firebase يخزنها في السحابة ← الطالب يستقبلها فوراً عبر StreamBuilder
+            </p>
+        </div>
+
+        <!-- ═══ Problem vs Solution ═══ -->
+        <div class="comparison">
+            <div class="comp-card problem">
+                <h3>❌ المشكلة (قبل الإصلاح)</h3>
+                <ul>
+                    <li>الطالب يحمّل البيانات مرة واحدة فقط عند فتح الشاشة</li>
+                    <li>يستخدم <code>.get()</code> وهي قراءة لمرة واحدة</li>
+                    <li>لا يوجد استماع مستمر للتغييرات</li>
+                    <li>يجب إغلاق التطبيق وفتحه لرؤية الدروس الجديدة</li>
+                </ul>
+            </div>
+            <div class="comp-card solution">
+                <h3>✅ الحل (بعد الإصلاح)</h3>
+                <ul>
+                    <li>الطالب يستمع للبيانات بشكل مستمر (Real-time)</li>
+                    <li>يستخدم <code>.snapshots()</code> وهي بث مستمر</li>
+                    <li>أي تغيير في Firebase يظهر فوراً</li>
+                    <li>الدرس يظهر تلقائياً بدون إعادة تحميل</li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- ═══ Step-by-Step Flow ═══ -->
+        <h2 style="text-align: center; font-size: 1.6rem; font-weight: 900; color: #f8fafc; margin-bottom: 30px;">
+            🔄 خطوات المزامنة بالتفصيل
+        </h2>
+
+        <div class="flow">
+
+            <!-- Step 1 -->
+            <div class="flow-step">
+                <div class="step-header">
+                    <div class="step-icon doctor">👨‍🏫</div>
+                    <div>
+                        <div class="step-title">الخطوة ١: الدكتور ينشئ الدرس</div>
+                        <div class="step-subtitle">CourseProvider → FirestoreService → Firestore</div>
+                    </div>
+                </div>
+                <div class="step-body">
+                    عندما يضغط الدكتور على زر "إنشاء درس جديد"، يتم إنشاء كائن <code>CourseModel</code>
+                    وإرساله إلى Firebase Cloud Firestore عبر <code>FirestoreService.createCourse()</code>.
+                </div>
+                <div class="code-block">
+<span class="comment">// CourseProvider.createCourse()</span>
+<span class="keyword">final</span> course = CourseModel(
+  courseId: uuid.v4(),
+  courseName: <span class="string">'هياكل البيانات'</span>,
+  courseCode: <span class="string">'CS201'</span>,
+  doctorId: doctorId,
+  studentIds: [],
+);
+<span class="keyword">await</span> _firestoreService.<span class="func">createCourse</span>(course);
+                </div>
+            </div>
+
+            <div class="arrow">⬇</div>
+
+            <!-- Step 2 -->
+            <div class="flow-step">
+                <div class="step-header">
+                    <div class="step-icon firebase">☁️</div>
+                    <div>
+                        <div class="step-title">الخطوة ٢: Firebase يخزن البيانات</div>
+                        <div class="step-subtitle">Cloud Firestore — التخزين السحابي</div>
+                    </div>
+                </div>
+                <div class="step-body">
+                    Firebase يحفظ الدرس في مجموعة <code>courses</code> في قاعدة البيانات السحابية.
+                    البيانات الآن متاحة لأي جهاز متصل بالإنترنت ومصرح له بالوصول.
+                </div>
+                <div class="code-block">
+<span class="comment">// Firestore Document Path:</span>
+courses/<span class="string">{courseId}</span>/ {
+  courseName: <span class="string">"هياكل البيانات"</span>,
+  courseCode: <span class="string">"CS201"</span>,
+  doctorId: <span class="string">"abc123"</span>,
+  studentIds: [<span class="string">"20210001"</span>, <span class="string">"20210002"</span>],
+}
+                </div>
+            </div>
+
+            <div class="arrow">⬇</div>
+
+            <!-- Step 3 -->
+            <div class="flow-step">
+                <div class="step-header">
+                    <div class="step-icon sync">🔄</div>
+                    <div>
+                        <div class="step-title">الخطوة ٣: البث المباشر (Stream)</div>
+                        <div class="step-subtitle">snapshots() — الاستماع المستمر للتغييرات</div>
+                    </div>
+                </div>
+                <div class="step-body">
+                    بدلاً من جلب البيانات مرة واحدة (<code>.get()</code>)،
+                    نستخدم <code>.snapshots()</code> الذي ينشئ بثاً مستمراً (Stream).
+                    كل تغيير في Firestore يُرسَل تلقائياً لجميع الأجهزة المستمعة.
+                </div>
+                <div class="code-block">
+<span class="comment">// ❌ قبل (قراءة لمرة واحدة — لا تتحدث تلقائياً)</span>
+<span class="keyword">final</span> query = <span class="keyword">await</span> _coursesRef
+    .where(<span class="string">'studentIds'</span>, arrayContains: studentId)
+    .<span class="func">get</span>();  <span class="comment">// ← مرة واحدة فقط!</span>
+
+<span class="comment">// ✅ بعد (بث مستمر — تحديث فوري)</span>
+<span class="keyword">return</span> _coursesRef
+    .where(<span class="string">'studentIds'</span>, arrayContains: studentId)
+    .<span class="func">snapshots</span>()  <span class="comment">// ← بث مستمر!</span>
+    .map((snapshot) => snapshot.docs
+        .map((doc) => CourseModel.fromMap(doc.data()))
+        .toList());
+                </div>
+            </div>
+
+            <div class="arrow">⬇</div>
+
+            <!-- Step 4 -->
+            <div class="flow-step">
+                <div class="step-header">
+                    <div class="step-icon student">👨‍🎓</div>
+                    <div>
+                        <div class="step-title">الخطوة ٤: الطالب يرى الدرس فوراً</div>
+                        <div class="step-subtitle">Consumer + notifyListeners() — تحديث واجهة المستخدم</div>
+                    </div>
+                </div>
+                <div class="step-body">
+                    <code>CourseProvider</code> يستمع للبث ويحدّث قائمة الدروس تلقائياً.
+                    عند استدعاء <code>notifyListeners()</code>، يُعاد بناء واجهة الطالب
+                    عبر <code>Consumer&lt;CourseProvider&gt;</code> ويظهر الدرس الجديد مباشرة!
+                </div>
+                <div class="code-block">
+<span class="comment">// CourseProvider — الاستماع المستمر</span>
+_coursesSubscription = _firestoreService
+    .<span class="func">studentCoursesStream</span>(studentId)
+    .listen((courses) {
+  _courses = courses;
+  <span class="func">notifyListeners</span>();  <span class="comment">// ← يُعيد بناء الواجهة!</span>
+});
+                </div>
+            </div>
+        </div>
+
+        <!-- ═══ Summary ═══ -->
+        <div class="diagram" style="background: rgba(250,204,21,0.05); border-color: rgba(250,204,21,0.15);">
+            <h2 style="color: #facc15; margin-bottom: 16px; font-size: 1.3rem;">💡 الملخص</h2>
+            <p style="color: #cbd5e1; font-size: 1.05rem; line-height: 2;">
+                المفتاح هو استبدال <code style="background: rgba(220,38,38,0.2); padding: 2px 8px; border-radius: 6px; color: #f87171;">.get()</code>
+                بـ <code style="background: rgba(22,163,74,0.2); padding: 2px 8px; border-radius: 6px; color: #4ade80;">.snapshots()</code>
+                <br>
+                <code>.get()</code> = قراءة لمرة واحدة (مثل التقاط صورة 📸)
+                <br>
+                <code>.snapshots()</code> = بث مستمر (مثل كاميرا مراقبة مباشرة 📹)
+            </p>
+        </div>
+
+        <!-- ═══ Files Changed ═══ -->
+        <div class="flow-step" style="max-width: 100%; margin-bottom: 30px;">
+            <h3 style="color: #f8fafc; font-size: 1.2rem; margin-bottom: 16px;">📁 الملفات المعدّلة</h3>
+            <table style="width: 100%; border-collapse: collapse;">
+                <tr style="border-bottom: 1px solid rgba(255,255,255,0.1);">
+                    <td style="padding: 10px; color: #94a3b8; font-weight: 700;">الملف</td>
+                    <td style="padding: 10px; color: #94a3b8; font-weight: 700;">التعديل</td>
+                </tr>
+                <tr style="border-bottom: 1px solid rgba(255,255,255,0.05);">
+                    <td style="padding: 10px; color: #93c5fd; font-family: monospace; font-size: 0.85rem;">firestore_service.dart</td>
+                    <td style="padding: 10px; color: #cbd5e1;">إضافة <code>studentCoursesStream()</code> — بث مستمر لدروس الطالب</td>
+                </tr>
+                <tr>
+                    <td style="padding: 10px; color: #93c5fd; font-family: monospace; font-size: 0.85rem;">course_provider.dart</td>
+                    <td style="padding: 10px; color: #cbd5e1;">تحويل <code>loadStudentCourses()</code> من <code>.get()</code> إلى <code>.snapshots().listen()</code></td>
+                </tr>
+            </table>
+        </div>
+
+        <!-- ═══ Footer ═══ -->
+        <div class="footer">
+            <p>E_Akademi — نظام الحضور الذكي | مشروع تخرج جامعي © 2026</p>
+        </div>
+    </div>
+</body>
+</html>

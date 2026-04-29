@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "407929212765",
+    "project_id": "e-yoklama-8ff30",
+    "storage_bucket": "e-yoklama-8ff30.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:407929212765:android:f74353088be4e4df2de2b4",
+        "android_client_info": {
+          "package_name": "com.smartattendance.smart_attendance"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCL6QYpT85hO4_IZZxapuZnopaeatKUlR0"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
